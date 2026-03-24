@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MonCash - Paiement (Simulation)</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        body { background: linear-gradient(135deg, #e8130a, #ff6b35); min-height: 100vh; }
+        .moncash-container {
+            max-width: 420px; margin: 60px auto; padding: 2rem;
+            background: white; border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .moncash-logo {
+            font-size: 2rem; font-weight: 900; color: #e8130a;
+            margin-bottom: 0.5rem;
+        }
+        .moncash-subtitle { color: #666; margin-bottom: 2rem; }
+        .amount-display {
+            font-size: 2.5rem; font-weight: 900; color: #1a1a2e;
+            margin: 1.5rem 0;
+        }
+        .amount-display span { font-size: 1rem; color: #666; }
+        .phone-input {
+            width: 100%; padding: 14px; border: 2px solid #ddd;
+            border-radius: 8px; font-size: 1.1rem; text-align: center;
+            margin-bottom: 1rem;
+        }
+        .phone-input:focus { border-color: #e8130a; outline: none; }
+        .pin-input {
+            width: 100%; padding: 14px; border: 2px solid #ddd;
+            border-radius: 8px; font-size: 1.1rem; text-align: center;
+            letter-spacing: 8px; margin-bottom: 1.5rem;
+        }
+        .pin-input:focus { border-color: #e8130a; outline: none; }
+        .btn-moncash {
+            width: 100%; padding: 16px; background: #e8130a; color: white;
+            border: none; border-radius: 8px; font-size: 1.1rem;
+            font-weight: 700; cursor: pointer; transition: background 0.2s;
+        }
+        .btn-moncash:hover { background: #c91008; }
+        .btn-moncash:disabled { background: #ccc; cursor: not-allowed; }
+        .info-text { font-size: 0.85rem; color: #999; margin-top: 1rem; }
+        .success-icon { font-size: 4rem; margin-bottom: 1rem; }
+        .sandbox-badge {
+            display: inline-block; background: #fff3cd; color: #856404;
+            padding: 4px 12px; border-radius: 20px; font-size: 0.75rem;
+            font-weight: 700; margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="moncash-container" id="payment-form">
+    <span class="sandbox-badge">MODE SANDBOX - SIMULATION</span>
+    <div class="moncash-logo">MonCash</div>
+    <p class="moncash-subtitle">Paiement securise par Digicel</p>
+
+    <div class="amount-display">
+        <span>Montant a payer</span><br>
+        <span id="amount">0</span> HTG
+    </div>
+
+    <input type="tel" class="phone-input" id="phone"
+           placeholder="Numero MonCash (ex: 509 XXXX XXXX)"
+           value="+509 3456 7890">
+
+    <input type="password" class="pin-input" id="pin"
+           placeholder="Code PIN" value="1234" maxlength="4">
+
+    <button class="btn-moncash" id="pay-btn" onclick="confirmPayment()">
+        Confirmer le paiement
+    </button>
+
+    <p class="info-text">
+        Ceci est une simulation MonCash pour les tests.<br>
+        Cliquez simplement sur "Confirmer" pour simuler un paiement reussi.
+    </p>
+</div>
+
+<!-- PAGE DE SUCCES (affichee apres le paiement) -->
+<div class="moncash-container" id="success-page" style="display:none;">
+    <div class="success-icon">✅</div>
+    <h2 style="color:#28a745;">Paiement reussi !</h2>
+    <p style="color:#666;margin:1rem 0;">
+        Votre paiement de <strong id="paid-amount">0</strong> HTG a ete confirme.
+    </p>
+    <p style="color:#666;">
+        Le restaurant va commencer a preparer votre commande.
+    </p>
+    <a href="/" class="btn-moncash" style="display:inline-block;text-decoration:none;margin-top:1.5rem;">
+        Retour a l'accueil
+    </a>
+</div>
+
+<script>
+    // Lire les parametres de l'URL
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('orderId');
+    const amount = params.get('amount');
+    const moncashOrderId = params.get('moncashOrderId');
+
+    // Afficher le montant
+    document.getElementById('amount').textContent = parseFloat(amount || 0).toLocaleString();
+
+    /**
+     * Simule le paiement en appelant notre API de simulation.
+     * En mode sandbox, l'API marque directement le paiement comme COMPLETED
+     * et la commande passe en statut PAID.
+     */
+    async function confirmPayment() {
+        const btn = document.getElementById('pay-btn');
+        btn.disabled = true;
+        btn.textContent = 'Traitement en cours...';
+
+        try {
+            // Appeler l'endpoint de simulation
+            const response = await fetch('/api/payment/simulate/' + orderId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                // Afficher la page de succes
+                document.getElementById('payment-form').style.display = 'none';
+                document.getElementById('success-page').style.display = 'block';
+                document.getElementById('paid-amount').textContent =
+                    parseFloat(amount || 0).toLocaleString();
+            } else {
+                alert('Erreur : ' + data.message);
+                btn.disabled = false;
+                btn.textContent = 'Confirmer le paiement';
+            }
+        } catch (err) {
+            alert('Erreur de connexion : ' + err.message);
+            btn.disabled = false;
+            btn.textContent = 'Confirmer le paiement';
+        }
+    }
+</script>
+
+</body>
+</html>

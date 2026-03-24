@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espace Livreur - ManJeplus</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #0c1021; color: #e2e8f0; min-height: 100vh; display: flex; }
+
+        /* ========== SIDEBAR ========== */
+        .sidebar { width: 260px; background: #111827; border-right: 1px solid rgba(255,255,255,0.05); min-height: 100vh; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; transition: transform 0.3s; }
+        .sidebar-brand { padding: 1.5rem 1.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; }
+        .sidebar-logo { font-size: 1.4rem; font-weight: 800; color: #f1f5f9; text-decoration: none; letter-spacing: -0.5px; }
+        .sidebar-logo em { font-style: italic; color: #e8130a; }
+        .sidebar-badge { font-size: 0.65rem; font-weight: 700; color: #818cf8; background: rgba(129,140,248,0.12); padding: 3px 8px; border-radius: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+        .sidebar-section { padding: 1.25rem 1rem 0.5rem; font-size: 0.7rem; font-weight: 700; color: #475569; letter-spacing: 0.08em; text-transform: uppercase; }
+        .sidebar-nav { padding: 0.25rem 0.75rem; }
+        .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; border-radius: 10px; color: #94a3b8; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: all 0.15s; cursor: pointer; margin-bottom: 2px; }
+        .nav-item:hover { background: rgba(255,255,255,0.04); color: #e2e8f0; }
+        .nav-item.active { background: rgba(129,140,248,0.1); color: #f1f5f9; }
+        .nav-item.active .nav-icon { color: #818cf8; }
+        .nav-icon { width: 20px; text-align: center; font-size: 1.05rem; }
+        .nav-item .count-badge { margin-left: auto; background: #22c55e; color: white; font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 10px; min-width: 20px; text-align: center; }
+
+        .driver-status { margin: 1rem 0.75rem; padding: 0.85rem 1rem; border-radius: 10px; display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; font-weight: 600; }
+        .driver-status.online { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.15); color: #4ade80; }
+        .driver-status.has-delivery { background: rgba(129,140,248,0.08); border: 1px solid rgba(129,140,248,0.15); color: #a5b4fc; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; animation: blink 2s ease-in-out infinite; }
+        .driver-status.online .status-dot { background: #22c55e; }
+        .driver-status.has-delivery .status-dot { background: #818cf8; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        .sidebar-footer { margin-top: auto; padding: 1.25rem 1.75rem; border-top: 1px solid rgba(255,255,255,0.05); }
+        .user-info { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+        .user-avatar { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #818cf8, #6366f1); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: white; flex-shrink: 0; }
+        .user-name { font-size: 0.85rem; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 0.72rem; color: #64748b; }
+        .btn-logout { width: 100%; padding: 9px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; color: #94a3b8; font-size: 0.8rem; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; }
+        .btn-logout:hover { background: rgba(220,38,38,0.1); border-color: rgba(220,38,38,0.2); color: #fca5a5; }
+
+        /* ========== MAIN ========== */
+        .main { flex: 1; margin-left: 260px; min-height: 100vh; }
+        .topbar { padding: 1.25rem 2rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; background: rgba(17,24,39,0.5); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 40; }
+        .topbar h1 { font-size: 1.25rem; font-weight: 700; color: #f1f5f9; }
+        .content { padding: 2rem; }
+        .hidden { display: none !important; }
+
+        .alert-toast { position: fixed; top: 1.25rem; right: 1.25rem; z-index: 999; padding: 14px 20px; border-radius: 12px; font-size: 0.88rem; font-weight: 500; display: none; animation: slideIn 0.3s ease-out; max-width: 400px; }
+        .alert-toast.success { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.25); color: #86efac; }
+        .alert-toast.danger { background: rgba(220,38,38,0.15); border: 1px solid rgba(220,38,38,0.25); color: #fca5a5; }
+        .alert-toast.show { display: block; }
+        @keyframes slideIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: #111827; border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 1.25rem 1.5rem; transition: all 0.2s; }
+        .stat-card:hover { border-color: rgba(255,255,255,0.1); transform: translateY(-2px); }
+        .stat-card-label { font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+        .stat-card-value { font-size: 1.75rem; font-weight: 800; color: #f1f5f9; }
+
+        /* Delivery cards */
+        .delivery-grid { display: flex; flex-direction: column; gap: 0.75rem; }
+        .delivery-card { background: #111827; border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 1.5rem; transition: all 0.2s; }
+        .delivery-card:hover { border-color: rgba(255,255,255,0.1); }
+        .delivery-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+        .delivery-restaurant { font-size: 1.05rem; font-weight: 700; color: #f1f5f9; }
+        .delivery-fee { font-size: 1.25rem; font-weight: 800; color: #4ade80; }
+        .delivery-fee-label { font-size: 0.72rem; color: #64748b; text-align: right; }
+        .delivery-addresses { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.25rem; }
+        .delivery-addr { display: flex; align-items: flex-start; gap: 0.75rem; font-size: 0.88rem; color: #cbd5e1; }
+        .addr-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+        .addr-icon.pickup { background: rgba(245,158,11,0.1); }
+        .addr-icon.dropoff { background: rgba(129,140,248,0.1); }
+        .addr-label { font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+        .addr-line { margin-left: 44px; width: 2px; height: 12px; background: rgba(255,255,255,0.06); margin-top: -4px; margin-bottom: -4px; }
+        .btn-accept-delivery { padding: 10px 24px; background: linear-gradient(135deg, #22c55e, #16a34a); color: white; border: none; border-radius: 10px; font-size: 0.9rem; font-weight: 700; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s; width: 100%; }
+        .btn-accept-delivery:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(34,197,94,0.3); }
+
+        /* Active delivery */
+        .active-card { background: #111827; border: 1px solid rgba(129,140,248,0.15); border-radius: 16px; overflow: hidden; }
+        .active-card-header { padding: 1.25rem 1.5rem; background: rgba(129,140,248,0.06); border-bottom: 1px solid rgba(129,140,248,0.1); display: flex; align-items: center; justify-content: space-between; }
+        .active-order-num { font-size: 0.85rem; font-weight: 700; color: #a5b4fc; font-family: monospace; }
+        .active-card-body { padding: 1.5rem; }
+        .active-actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; }
+        .btn-picked { flex: 1; padding: 12px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.2); color: #fbbf24; border-radius: 10px; font-size: 0.9rem; font-weight: 700; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; }
+        .btn-picked:hover { background: rgba(245,158,11,0.2); }
+        .btn-delivered { flex: 1; padding: 12px; background: linear-gradient(135deg, #22c55e, #16a34a); border: none; color: white; border-radius: 10px; font-size: 0.9rem; font-weight: 700; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; }
+        .btn-delivered:hover { box-shadow: 0 4px 16px rgba(34,197,94,0.3); transform: translateY(-1px); }
+
+        .map-container { margin-top: 1.25rem; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.06); }
+        #delivery-map { height: 380px; }
+
+        /* Badges */
+        .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+        .badge-assigned { background: rgba(129,140,248,0.12); color: #a5b4fc; }
+        .badge-picked_up, .badge-in_transit { background: rgba(245,158,11,0.12); color: #fbbf24; }
+        .badge-delivered { background: rgba(34,197,94,0.12); color: #4ade80; }
+        .badge-cancelled { background: rgba(107,114,128,0.12); color: #9ca3af; }
+
+        /* Table */
+        .table-card { background: #111827; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; overflow: hidden; }
+        .table-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .table-title { font-size: 1rem; font-weight: 700; color: #f1f5f9; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { padding: 0.85rem 1.5rem; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.02); }
+        tbody td { padding: 0.85rem 1.5rem; font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.03); color: #cbd5e1; }
+        tbody tr { transition: background 0.15s; }
+        tbody tr:hover { background: rgba(255,255,255,0.02); }
+        tbody tr:last-child td { border-bottom: none; }
+        .cell-name { font-weight: 600; color: #f1f5f9; }
+
+        /* Settings */
+        .settings-card { background: #111827; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; max-width: 420px; }
+        .settings-card-header { padding: 1.5rem 1.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .settings-card-header h3 { font-size: 1.1rem; font-weight: 700; color: #f1f5f9; margin-bottom: 0.25rem; }
+        .settings-card-header p { font-size: 0.85rem; color: #64748b; }
+        .settings-card-body { padding: 1.75rem; }
+        .settings-card-footer { padding: 1.25rem 1.75rem; border-top: 1px solid rgba(255,255,255,0.05); }
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; color: #94a3b8; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.4rem; }
+        .form-input { width: 100%; padding: 11px 14px; background: rgba(30,41,59,0.5); border: 1.5px solid rgba(255,255,255,0.08); border-radius: 10px; color: #f1f5f9; font-size: 0.9rem; font-family: 'DM Sans', sans-serif; transition: all 0.2s; outline: none; }
+        .form-input::placeholder { color: #475569; }
+        .form-input:focus { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129,140,248,0.1); }
+        .btn-full { width: 100%; padding: 13px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; font-family: 'DM Sans', sans-serif; cursor: pointer; }
+        .btn-primary { background: linear-gradient(135deg, #e8130a, #dc2626); color: white; border: none; }
+        .btn-primary:hover { box-shadow: 0 4px 16px rgba(232,19,10,0.3); transform: translateY(-1px); }
+
+        /* ============================================================
+           SIMULATION DE LIVRAISON
+           ============================================================ */
+        .sim-panel {
+            background: #111827;
+            border: 1px solid rgba(129,140,248,0.15);
+            border-radius: 14px;
+            margin-top: 1.25rem;
+            overflow: hidden;
+        }
+        .sim-panel-header {
+            padding: 1rem 1.25rem;
+            background: rgba(129,140,248,0.06);
+            border-bottom: 1px solid rgba(129,140,248,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .sim-panel-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #a5b4fc;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .sim-live-dot {
+            width: 8px; height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: livePulse 1.5s ease-in-out infinite;
+        }
+        @keyframes livePulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
+        }
+        .sim-panel-body { padding: 1.25rem; }
+
+        /* Progress bar */
+        .sim-progress-wrap { margin-bottom: 1.25rem; }
+        .sim-progress-labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .sim-progress-pct { font-size: 1.5rem; font-weight: 800; color: #f1f5f9; }
+        .sim-progress-status { font-size: 0.82rem; color: #94a3b8; font-weight: 500; }
+        .sim-progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .sim-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #818cf8, #6366f1, #4ade80);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            width: 0%;
+            position: relative;
+        }
+        .sim-progress-fill::after {
+            content: '';
+            position: absolute;
+            right: 0; top: 0; bottom: 0;
+            width: 20px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3));
+            border-radius: 4px;
+        }
+
+        /* Stats row */
+        .sim-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .sim-stat {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 0.85rem;
+            text-align: center;
+        }
+        .sim-stat-value { font-size: 1.15rem; font-weight: 800; color: #f1f5f9; margin-bottom: 0.15rem; }
+        .sim-stat-label { font-size: 0.7rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+        .sim-stat-value.eta { color: #fbbf24; }
+        .sim-stat-value.dist { color: #818cf8; }
+        .sim-stat-value.speed { color: #4ade80; }
+
+        /* Controls */
+        .sim-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .btn-sim {
+            flex: 1;
+            padding: 11px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-sim-start {
+            background: linear-gradient(135deg, #818cf8, #6366f1);
+            color: white;
+        }
+        .btn-sim-start:hover { box-shadow: 0 4px 16px rgba(129,140,248,0.3); transform: translateY(-1px); }
+        .btn-sim-pause {
+            background: rgba(245,158,11,0.12);
+            border: 1px solid rgba(245,158,11,0.2);
+            color: #fbbf24;
+        }
+        .btn-sim-pause:hover { background: rgba(245,158,11,0.2); }
+        .btn-sim-stop {
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.15);
+            color: #f87171;
+            flex: 0.5;
+        }
+        .btn-sim-stop:hover { background: rgba(239,68,68,0.18); }
+
+        /* Speed selector */
+        .speed-selector {
+            display: flex;
+            gap: 0.35rem;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 8px;
+            padding: 3px;
+        }
+        .speed-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.15s;
+            background: transparent;
+            color: #64748b;
+        }
+        .speed-btn.active {
+            background: rgba(129,140,248,0.15);
+            color: #a5b4fc;
+        }
+        .speed-btn:hover { color: #e2e8f0; }
+
+        /* Etapes visuelles */
+        .sim-steps {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin-bottom: 1.25rem;
+            padding: 0 0.5rem;
+        }
+        .sim-step-dot {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            border: 2px solid rgba(255,255,255,0.08);
+            background: #111827;
+            color: #475569;
+            transition: all 0.3s;
+        }
+        .sim-step-dot.done {
+            background: rgba(34,197,94,0.15);
+            border-color: #22c55e;
+            color: #4ade80;
+        }
+        .sim-step-dot.current {
+            background: rgba(129,140,248,0.15);
+            border-color: #818cf8;
+            color: #a5b4fc;
+            animation: stepPulse 2s ease-in-out infinite;
+        }
+        @keyframes stepPulse { 0%,100%{box-shadow: 0 0 0 0 rgba(129,140,248,0.3)} 50%{box-shadow: 0 0 0 6px rgba(129,140,248,0)} }
+        .sim-step-line {
+            flex: 1;
+            height: 2px;
+            background: rgba(255,255,255,0.06);
+            transition: background 0.3s;
+        }
+        .sim-step-line.done { background: #22c55e; }
+        .sim-step-labels {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.25rem 0.25rem 0;
+        }
+        .sim-step-label {
+            font-size: 0.68rem;
+            color: #475569;
+            font-weight: 600;
+            text-align: center;
+            width: 60px;
+        }
+        .sim-step-label.active { color: #a5b4fc; }
+        .sim-step-label.done { color: #4ade80; }
+
+        /* Scooter marker */
+        .scooter-marker {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
+            transition: transform 0.1s;
+        }
+
+        /* Spinner & empty */
+        .spinner-wrap { display: flex; justify-content: center; padding: 3rem; }
+        .spinner { width: 32px; height: 32px; border: 3px solid rgba(255,255,255,0.08); border-top-color: #818cf8; border-radius: 50%; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .empty-state { text-align: center; padding: 3rem 2rem; color: #64748b; }
+        .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.5; }
+
+        .mobile-toggle { display: none; position: fixed; top: 1rem; left: 1rem; z-index: 60; width: 40px; height: 40px; border-radius: 10px; background: #111827; border: 1px solid rgba(255,255,255,0.08); color: #e2e8f0; font-size: 1.2rem; cursor: pointer; align-items: center; justify-content: center; }
+        @media (max-width: 768px) {
+            .mobile-toggle { display: flex; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main { margin-left: 0; }
+            .topbar { padding-left: 3.5rem; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            #delivery-map { height: 280px; }
+            .sim-stats { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <a href="/" class="sidebar-logo">Man<em>Je</em>plus</a>
+        <span class="sidebar-badge">Livreur</span>
+    </div>
+    <div class="driver-status online" id="driver-status">
+        <div class="status-dot"></div>
+        <span id="driver-status-text">En ligne</span>
+    </div>
+    <div class="sidebar-section">Livraisons</div>
+    <nav class="sidebar-nav">
+        <a class="nav-item active" onclick="showSection('available', this)">
+            <span class="nav-icon">&#128230;</span> Disponibles
+            <span class="count-badge" id="available-count" style="display:none;">0</span>
+        </a>
+        <a class="nav-item" onclick="showSection('active', this)">
+            <span class="nav-icon">&#128666;</span> Ma livraison
+        </a>
+        <a class="nav-item" onclick="showSection('history', this)">
+            <span class="nav-icon">&#128220;</span> Historique
+        </a>
+    </nav>
+    <div class="sidebar-section">Compte</div>
+    <nav class="sidebar-nav">
+        <a class="nav-item" onclick="showSection('settings', this)">
+            <span class="nav-icon">&#9881;</span> Parametres
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-info">
+            <div class="user-avatar" id="user-avatar">L</div>
+            <div>
+                <div class="user-name" id="user-display-name">Livreur</div>
+                <div class="user-role">Livreur ManJeplus</div>
+            </div>
+        </div>
+        <button class="btn-logout" onclick="logout()">Deconnexion</button>
+    </div>
+</aside>
+
+<div class="main">
+    <div class="topbar"><h1 id="page-title">Livraisons disponibles</h1></div>
+    <div class="alert-toast" id="alert-toast"></div>
+    <div class="content">
+        <!-- DISPONIBLES -->
+        <div id="section-available">
+            <div class="stats-grid" id="available-stats"></div>
+            <div id="available-list"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+        </div>
+        <!-- LIVRAISON ACTIVE -->
+        <div id="section-active" class="hidden">
+            <div id="active-delivery"></div>
+            <div class="map-container"><div id="delivery-map"></div></div>
+            <!-- Panneau simulation -->
+            <div class="sim-panel hidden" id="sim-panel">
+                <div class="sim-panel-header">
+                    <div class="sim-panel-title"><div class="sim-live-dot"></div> Suivi en direct</div>
+                    <div class="speed-selector" id="speed-selector">
+                        <button class="speed-btn active" onclick="setSimSpeed(1)">x1</button>
+                        <button class="speed-btn" onclick="setSimSpeed(2)">x2</button>
+                        <button class="speed-btn" onclick="setSimSpeed(5)">x5</button>
+                        <button class="speed-btn" onclick="setSimSpeed(10)">x10</button>
+                    </div>
+                </div>
+                <div class="sim-panel-body">
+                    <!-- Etapes -->
+                    <div class="sim-steps" id="sim-steps">
+                        <div class="sim-step-dot done" id="step-restaurant">&#127974;</div>
+                        <div class="sim-step-line" id="step-line-1"></div>
+                        <div class="sim-step-dot current" id="step-enroute">&#128666;</div>
+                        <div class="sim-step-line" id="step-line-2"></div>
+                        <div class="sim-step-dot" id="step-client">&#127968;</div>
+                    </div>
+                    <div class="sim-step-labels">
+                        <div class="sim-step-label done" id="label-restaurant">Restaurant</div>
+                        <div class="sim-step-label active" id="label-enroute">En route</div>
+                        <div class="sim-step-label" id="label-client">Client</div>
+                    </div>
+                    <!-- Progress -->
+                    <div class="sim-progress-wrap" style="margin-top:1rem;">
+                        <div class="sim-progress-labels">
+                            <div class="sim-progress-pct" id="sim-pct">0%</div>
+                            <div class="sim-progress-status" id="sim-status-text">En attente...</div>
+                        </div>
+                        <div class="sim-progress-bar"><div class="sim-progress-fill" id="sim-fill"></div></div>
+                    </div>
+                    <!-- Stats -->
+                    <div class="sim-stats">
+                        <div class="sim-stat"><div class="sim-stat-value eta" id="sim-eta">--:--</div><div class="sim-stat-label">Arrivee estimee</div></div>
+                        <div class="sim-stat"><div class="sim-stat-value dist" id="sim-dist">-- km</div><div class="sim-stat-label">Distance restante</div></div>
+                        <div class="sim-stat"><div class="sim-stat-value speed" id="sim-speed">-- km/h</div><div class="sim-stat-label">Vitesse</div></div>
+                    </div>
+                    <!-- Controls -->
+                    <div class="sim-controls" id="sim-controls">
+                        <button class="btn-sim btn-sim-start" id="btn-sim-start" onclick="startSimulation()">&#9654; Demarrer la simulation</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- HISTORIQUE -->
+        <div id="section-history" class="hidden">
+            <div class="stats-grid" id="history-stats"></div>
+            <div class="table-card"><div class="table-header"><span class="table-title">Historique des livraisons</span></div><div id="history-list"><div class="spinner-wrap"><div class="spinner"></div></div></div></div>
+        </div>
+        <!-- PARAMETRES -->
+        <div id="section-settings" class="hidden">
+            <div class="settings-card"><div class="settings-card-header"><h3>&#128274; Mot de passe</h3><p>Modifiez le mot de passe de votre compte</p></div><form id="change-pass-form"><div class="settings-card-body"><div class="form-group"><label class="form-label">Ancien mot de passe</label><input type="password" class="form-input" id="old-pass" required></div><div class="form-group"><label class="form-label">Nouveau mot de passe</label><input type="password" class="form-input" id="new-pass" required minlength="6"></div></div><div class="settings-card-footer"><button type="submit" class="btn-full btn-primary">Changer le mot de passe</button></div></form></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/app.js"></script>
+<script>
+    if (getRole() !== 'DELIVERY') { window.location.href = '/login.html'; }
+    const userName = localStorage.getItem('userName');
+    if (userName) {
+        document.getElementById('user-display-name').textContent = userName;
+        document.getElementById('user-avatar').textContent = userName.charAt(0).toUpperCase();
+    }
+
+    let dMap = null;
+    let activeDeliveryId = null;
+    let locationInterval = null;
+
+    // ============ SIMULATION STATE ============
+    let simState = {
+        running: false,
+        paused: false,
+        routeCoords: [],
+        currentIndex: 0,
+        speed: 1,
+        marker: null,
+        routeLine: null,
+        progressLine: null,
+        totalDistance: 0,
+        intervalId: null,
+        startTime: null,
+        restaurantCoords: null,
+        clientCoords: null
+    };
+
+    // ========== NAVIGATION ==========
+    function showSection(section, el) {
+        document.querySelectorAll('[id^="section-"]').forEach(s => s.classList.add('hidden'));
+        document.getElementById('section-' + section).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(a => a.classList.remove('active'));
+        if (el) el.classList.add('active');
+        const titles = { 'available': 'Livraisons disponibles', 'active': 'Ma livraison en cours', 'history': 'Historique', 'settings': 'Parametres' };
+        document.getElementById('page-title').textContent = titles[section] || '';
+        if (section === 'available') loadAvailable();
+        if (section === 'active') loadActiveDelivery();
+        if (section === 'history') loadHistory();
+        document.querySelector('.sidebar').classList.remove('open');
+    }
+
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('alert-toast');
+        toast.className = 'alert-toast ' + type + ' show';
+        toast.textContent = message;
+        setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+
+    function getDeliveryBadge(status) {
+        const map = {
+            'ASSIGNED': '<span class="badge badge-assigned">Assignee</span>',
+            'PICKED_UP': '<span class="badge badge-picked_up">Recuperee</span>',
+            'IN_TRANSIT': '<span class="badge badge-in_transit">En route</span>',
+            'DELIVERED': '<span class="badge badge-delivered">Livree</span>',
+            'CANCELLED': '<span class="badge badge-cancelled">Annulee</span>'
+        };
+        return map[status] || '<span class="badge badge-assigned">' + status + '</span>';
+    }
+
+    // ========== DISPONIBLES ==========
+    async function loadAvailable() {
+        try {
+            const result = await apiCall('/delivery/available');
+            const list = document.getElementById('available-list');
+            const statsEl = document.getElementById('available-stats');
+            if (result.success && result.data && result.data.length > 0) {
+                const data = result.data;
+                document.getElementById('available-count').textContent = data.length;
+                document.getElementById('available-count').style.display = 'block';
+                statsEl.innerHTML = '<div class="stat-card"><div class="stat-card-label">Livraisons disponibles</div><div class="stat-card-value" style="color:#4ade80;">' + data.length + '</div></div>';
+                list.innerHTML = '<div class="delivery-grid">' + data.map(d => '<div class="delivery-card"><div class="delivery-top"><div class="delivery-restaurant">' + d.restaurantName + '</div><div><div class="delivery-fee">' + formatHTG(d.deliveryFee) + '</div><div class="delivery-fee-label">Frais de livraison</div></div></div><div class="delivery-addresses"><div class="delivery-addr"><div class="addr-icon pickup">&#127974;</div><div><div class="addr-label">Recuperer a</div><div>' + d.restaurantAddress + '</div></div></div><div class="addr-line"></div><div class="delivery-addr"><div class="addr-icon dropoff">&#127968;</div><div><div class="addr-label">Livrer a</div><div>' + d.deliveryAddress + '</div></div></div></div><button class="btn-accept-delivery" onclick="acceptDelivery(' + d.orderId + ')">&#10003; Accepter cette livraison</button></div>').join('') + '</div>';
+            } else {
+                document.getElementById('available-count').style.display = 'none';
+                statsEl.innerHTML = '';
+                list.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128230;</div><p>Aucune livraison disponible pour le moment</p><p style="font-size:0.82rem;margin-top:0.5rem;color:#475569;">Les nouvelles commandes apparaitront ici automatiquement</p></div>';
+            }
+        } catch(e) { showToast(e.message, 'danger'); }
+    }
+
+    async function acceptDelivery(orderId) {
+        try {
+            const result = await apiCall('/delivery/accept/' + orderId, 'POST');
+            if (result.success) {
+                activeDeliveryId = result.data.deliveryId;
+                showToast('Livraison acceptee !');
+                updateDriverStatus(true);
+                showSection('active', document.querySelectorAll('.nav-item')[1]);
+                startLocationTracking();
+            }
+        } catch(e) { showToast(e.message, 'danger'); }
+    }
+
+    // ========== LIVRAISON ACTIVE ==========
+    async function loadActiveDelivery() {
+        const container = document.getElementById('active-delivery');
+        try {
+            const result = await apiCall('/delivery/history');
+            if (result.success) {
+                const active = result.data.find(d => d.status === 'ASSIGNED' || d.status === 'PICKED_UP' || d.status === 'IN_TRANSIT');
+                if (active) {
+                    activeDeliveryId = active.deliveryId;
+                    updateDriverStatus(true);
+
+                    // Sauvegarder coords pour la simulation
+                    simState.restaurantCoords = (active.restaurantLat && active.restaurantLng)
+                        ? [active.restaurantLat, active.restaurantLng] : [18.5425, -72.3386];
+                    simState.clientCoords = (active.deliveryLat && active.deliveryLng)
+                        ? [active.deliveryLat, active.deliveryLng] : [18.5350, -72.3300];
+
+                    container.innerHTML = '<div class="active-card"><div class="active-card-header"><div class="active-order-num">' + active.orderNumber + '</div>' + getDeliveryBadge(active.status) + '</div><div class="active-card-body"><div class="delivery-addresses"><div class="delivery-addr"><div class="addr-icon pickup">&#127974;</div><div><div class="addr-label">Restaurant</div><div class="delivery-restaurant" style="font-size:0.95rem;">' + active.restaurantName + '</div><div style="color:#94a3b8;font-size:0.85rem;">' + active.restaurantAddress + '</div></div></div><div class="addr-line"></div><div class="delivery-addr"><div class="addr-icon dropoff">&#127968;</div><div><div class="addr-label">Client</div><div style="color:#94a3b8;font-size:0.85rem;">' + active.deliveryAddress + '</div></div></div></div><div class="active-actions">' +
+                        (active.status === 'ASSIGNED' ? '<button class="btn-picked" onclick="markPickedUp()">&#128230; Commande recuperee</button>' : '') +
+                        (active.status === 'PICKED_UP' || active.status === 'IN_TRANSIT' ? '<button class="btn-delivered" onclick="markDelivered()">&#9989; Marquer comme livree</button>' : '') +
+                    '</div></div></div>';
+
+                    // Afficher le panneau simulation
+                    document.getElementById('sim-panel').classList.remove('hidden');
+
+                    // Initialiser la carte
+                    setTimeout(() => {
+                        if (!dMap) {
+                            dMap = L.map('delivery-map').setView(simState.restaurantCoords, 14);
+                            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(dMap);
+                        } else {
+                            dMap.eachLayer(l => { if (l instanceof L.Marker || l instanceof L.Polyline) dMap.removeLayer(l); });
+                        }
+
+                        // Marqueurs restaurant et client
+                        L.marker(simState.restaurantCoords).addTo(dMap)
+                            .bindPopup('<b>&#127974; ' + active.restaurantName + '</b><br>Point de recuperation');
+                        L.marker(simState.clientCoords).addTo(dMap)
+                            .bindPopup('<b>&#127968; Client</b><br>' + active.deliveryAddress);
+
+                        dMap.fitBounds([simState.restaurantCoords, simState.clientCoords], { padding: [60, 60] });
+                        dMap.invalidateSize();
+                    }, 300);
+
+                    startLocationTracking();
+                } else {
+                    updateDriverStatus(false);
+                    document.getElementById('sim-panel').classList.add('hidden');
+                    container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128666;</div><p>Aucune livraison en cours</p><p style="font-size:0.82rem;margin-top:0.5rem;color:#475569;">Acceptez une livraison dans l\'onglet "Disponibles"</p></div>';
+                }
+            }
+        } catch(e) { container.innerHTML = '<div class="empty-state"><p>Erreur de chargement</p></div>'; }
+    }
+
+    async function markPickedUp() {
+        try { await apiCall('/delivery/' + activeDeliveryId + '/picked-up', 'PUT'); showToast('Commande recuperee ! En route vers le client'); loadActiveDelivery(); }
+        catch(e) { showToast(e.message, 'danger'); }
+    }
+    async function markDelivered() {
+        try { await apiCall('/delivery/' + activeDeliveryId + '/delivered', 'PUT'); showToast('Livraison terminee ! Bon travail !'); stopSimulation(); stopLocationTracking(); activeDeliveryId = null; updateDriverStatus(false); loadActiveDelivery(); }
+        catch(e) { showToast(e.message, 'danger'); }
+    }
+
+    // ========== GPS TRACKING ==========
+    function startLocationTracking() {
+        if (locationInterval) clearInterval(locationInterval);
+        if (!activeDeliveryId) return;
+        locationInterval = setInterval(() => {
+            if (navigator.geolocation && activeDeliveryId) {
+                navigator.geolocation.getCurrentPosition(async (pos) => {
+                    try { await apiCall('/delivery/' + activeDeliveryId + '/location?lat=' + pos.coords.latitude + '&lng=' + pos.coords.longitude, 'PUT'); } catch(e) {}
+                });
+            }
+        }, 10000);
+    }
+    function stopLocationTracking() { if (locationInterval) { clearInterval(locationInterval); locationInterval = null; } }
+
+    function updateDriverStatus(hasDelivery) {
+        const el = document.getElementById('driver-status');
+        const text = document.getElementById('driver-status-text');
+        if (hasDelivery) { el.className = 'driver-status has-delivery'; text.textContent = 'Livraison en cours'; }
+        else { el.className = 'driver-status online'; text.textContent = 'En ligne - disponible'; }
+    }
+
+    // ============================================================
+    // SIMULATION DE LIVRAISON
+    // ============================================================
+
+    /** Obtenir un itineraire via OSRM, ou generer un itineraire simule */
+    async function fetchRoute(from, to) {
+        try {
+            // OSRM attend lng,lat (pas lat,lng)
+            var url = 'https://router.project-osrm.org/route/v1/driving/'
+                + from[1] + ',' + from[0] + ';' + to[1] + ',' + to[0]
+                + '?overview=full&geometries=geojson';
+            var resp = await fetch(url);
+            var data = await resp.json();
+            if (data.routes && data.routes.length > 0) {
+                // OSRM retourne [lng, lat], on convertit en [lat, lng]
+                return {
+                    coords: data.routes[0].geometry.coordinates.map(function(c) { return [c[1], c[0]]; }),
+                    distance: data.routes[0].distance,
+                    duration: data.routes[0].duration
+                };
+            }
+        } catch (e) {
+            console.warn('OSRM indisponible, generation route simulee:', e);
+        }
+        // Fallback: generer des points interpoles avec un peu de bruit
+        return generateFakeRoute(from, to);
+    }
+
+    /** Route simulee si OSRM n'est pas disponible */
+    function generateFakeRoute(from, to) {
+        var coords = [];
+        var steps = 80;
+        for (var i = 0; i <= steps; i++) {
+            var t = i / steps;
+            // Courbe de Bezier avec point de controle decale
+            var midLat = (from[0] + to[0]) / 2 + (Math.random() - 0.5) * 0.008;
+            var midLng = (from[1] + to[1]) / 2 + (Math.random() - 0.5) * 0.008;
+            var lat = (1 - t) * (1 - t) * from[0] + 2 * (1 - t) * t * midLat + t * t * to[0];
+            var lng = (1 - t) * (1 - t) * from[1] + 2 * (1 - t) * t * midLng + t * t * to[1];
+            // Ajouter un peu de bruit pour simuler des rues
+            lat += (Math.random() - 0.5) * 0.0003;
+            lng += (Math.random() - 0.5) * 0.0003;
+            coords.push([lat, lng]);
+        }
+        // Calcul distance approximative
+        var dist = 0;
+        for (var j = 1; j < coords.length; j++) {
+            dist += haversine(coords[j - 1], coords[j]);
+        }
+        return { coords: coords, distance: dist, duration: dist / 8.33 }; // ~30 km/h
+    }
+
+    /** Distance Haversine en metres */
+    function haversine(a, b) {
+        var R = 6371000;
+        var dLat = (b[0] - a[0]) * Math.PI / 180;
+        var dLon = (b[1] - a[1]) * Math.PI / 180;
+        var lat1 = a[0] * Math.PI / 180;
+        var lat2 = b[0] * Math.PI / 180;
+        var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    /** Demarrer la simulation */
+    async function startSimulation() {
+        if (simState.running && !simState.paused) return;
+
+        if (simState.paused) {
+            // Reprendre
+            simState.paused = false;
+            updateSimControls();
+            runSimLoop();
+            return;
+        }
+
+        // Premiere fois: charger la route
+        var btn = document.getElementById('btn-sim-start');
+        btn.innerHTML = '&#9203; Chargement de l\'itineraire...';
+        btn.disabled = true;
+
+        var route = await fetchRoute(simState.restaurantCoords, simState.clientCoords);
+        simState.routeCoords = route.coords;
+        simState.totalDistance = route.distance;
+        simState.currentIndex = 0;
+        simState.running = true;
+        simState.paused = false;
+        simState.startTime = Date.now();
+
+        // Dessiner la route sur la carte
+        if (simState.routeLine) dMap.removeLayer(simState.routeLine);
+        if (simState.progressLine) dMap.removeLayer(simState.progressLine);
+        simState.routeLine = L.polyline(simState.routeCoords, {
+            color: '#818cf8', weight: 4, opacity: 0.3, dashArray: '8, 8'
+        }).addTo(dMap);
+        simState.progressLine = L.polyline([], {
+            color: '#4ade80', weight: 4, opacity: 0.8
+        }).addTo(dMap);
+
+        // Creer le marqueur scooter
+        if (simState.marker) dMap.removeLayer(simState.marker);
+        var scooterIcon = L.divIcon({
+            className: 'scooter-marker',
+            html: '&#128665;',
+            iconSize: [40, 40],
+            iconAnchor: [20, 20]
+        });
+        simState.marker = L.marker(simState.routeCoords[0], { icon: scooterIcon, zIndexOffset: 1000 }).addTo(dMap);
+
+        dMap.fitBounds(simState.routeLine.getBounds(), { padding: [50, 50] });
+
+        updateSimControls();
+        showToast('Simulation demarree !');
+        runSimLoop();
+    }
+
+    /** Boucle d'animation */
+    function runSimLoop() {
+        if (simState.intervalId) clearInterval(simState.intervalId);
+        // Intervalle en ms selon la vitesse
+        var baseInterval = 150; // ms entre chaque point
+        var interval = Math.max(20, baseInterval / simState.speed);
+
+        simState.intervalId = setInterval(function() {
+            if (simState.paused || !simState.running) return;
+
+            simState.currentIndex++;
+            if (simState.currentIndex >= simState.routeCoords.length) {
+                // Arrivee !
+                completeSimulation();
+                return;
+            }
+
+            var pos = simState.routeCoords[simState.currentIndex];
+            simState.marker.setLatLng(pos);
+
+            // Mettre a jour la ligne de progression
+            var passed = simState.routeCoords.slice(0, simState.currentIndex + 1);
+            simState.progressLine.setLatLngs(passed);
+
+            // Centrer la carte sur le scooter
+            dMap.panTo(pos, { animate: true, duration: 0.3 });
+
+            // Calculer stats
+            var pct = Math.round((simState.currentIndex / (simState.routeCoords.length - 1)) * 100);
+            var distRemaining = 0;
+            for (var i = simState.currentIndex; i < simState.routeCoords.length - 1; i++) {
+                distRemaining += haversine(simState.routeCoords[i], simState.routeCoords[i + 1]);
+            }
+            var avgSpeed = 30 * simState.speed; // km/h simule
+            var etaSeconds = (distRemaining / 1000) / avgSpeed * 3600;
+            var etaMin = Math.ceil(etaSeconds / 60);
+
+            // Update UI
+            document.getElementById('sim-pct').textContent = pct + '%';
+            document.getElementById('sim-fill').style.width = pct + '%';
+            document.getElementById('sim-dist').textContent = (distRemaining / 1000).toFixed(2) + ' km';
+            document.getElementById('sim-eta').textContent = etaMin > 0 ? etaMin + ' min' : '< 1 min';
+            document.getElementById('sim-speed').textContent = avgSpeed + ' km/h';
+
+            // Status text
+            if (pct < 20) document.getElementById('sim-status-text').textContent = 'Depart du restaurant...';
+            else if (pct < 50) document.getElementById('sim-status-text').textContent = 'En route vers le client...';
+            else if (pct < 80) document.getElementById('sim-status-text').textContent = 'Presque arrive !';
+            else document.getElementById('sim-status-text').textContent = 'Arrivee imminente !';
+
+            // Update steps
+            if (pct >= 50) {
+                document.getElementById('step-line-1').classList.add('done');
+                document.getElementById('step-enroute').className = 'sim-step-dot done';
+                document.getElementById('step-client').className = 'sim-step-dot current';
+                document.getElementById('label-enroute').className = 'sim-step-label done';
+                document.getElementById('label-client').className = 'sim-step-label active';
+            }
+        }, interval);
+    }
+
+    /** Pause/Resume */
+    function toggleSimPause() {
+        if (simState.paused) {
+            simState.paused = false;
+            runSimLoop();
+        } else {
+            simState.paused = true;
+            if (simState.intervalId) clearInterval(simState.intervalId);
+        }
+        updateSimControls();
+    }
+
+    /** Arreter la simulation */
+    function stopSimulation() {
+        simState.running = false;
+        simState.paused = false;
+        if (simState.intervalId) { clearInterval(simState.intervalId); simState.intervalId = null; }
+        if (simState.marker) { dMap.removeLayer(simState.marker); simState.marker = null; }
+        if (simState.routeLine) { dMap.removeLayer(simState.routeLine); simState.routeLine = null; }
+        if (simState.progressLine) { dMap.removeLayer(simState.progressLine); simState.progressLine = null; }
+        simState.currentIndex = 0;
+        resetSimUI();
+    }
+
+    /** Simulation terminee */
+    function completeSimulation() {
+        if (simState.intervalId) clearInterval(simState.intervalId);
+        simState.running = false;
+
+        document.getElementById('sim-pct').textContent = '100%';
+        document.getElementById('sim-fill').style.width = '100%';
+        document.getElementById('sim-dist').textContent = '0 km';
+        document.getElementById('sim-eta').textContent = 'Arrive !';
+        document.getElementById('sim-status-text').textContent = 'Livraison terminee !';
+
+        // Toutes les etapes done
+        document.getElementById('step-line-1').classList.add('done');
+        document.getElementById('step-line-2').classList.add('done');
+        document.getElementById('step-enroute').className = 'sim-step-dot done';
+        document.getElementById('step-client').className = 'sim-step-dot done';
+        document.getElementById('label-enroute').className = 'sim-step-label done';
+        document.getElementById('label-client').className = 'sim-step-label done';
+
+        document.getElementById('sim-controls').innerHTML = '<button class="btn-sim btn-sim-start" onclick="resetAndRestart()" style="background:linear-gradient(135deg,#22c55e,#16a34a);">&#9989; Simulation terminee - Recommencer ?</button>';
+
+        showToast('Le livreur est arrive chez le client !');
+    }
+
+    /** Changer la vitesse */
+    function setSimSpeed(s) {
+        simState.speed = s;
+        // UI
+        document.querySelectorAll('.speed-btn').forEach(function(btn) {
+            btn.classList.toggle('active', btn.textContent === 'x' + s);
+        });
+        if (simState.running && !simState.paused) {
+            runSimLoop(); // Relancer avec nouvelle vitesse
+        }
+    }
+
+    /** Reset et recommencer */
+    function resetAndRestart() {
+        stopSimulation();
+        setTimeout(startSimulation, 200);
+    }
+
+    /** Met a jour les boutons de controle */
+    function updateSimControls() {
+        var controls = document.getElementById('sim-controls');
+        if (simState.running && !simState.paused) {
+            controls.innerHTML = '<button class="btn-sim btn-sim-pause" onclick="toggleSimPause()">&#9208; Pause</button><button class="btn-sim btn-sim-stop" onclick="stopSimulation()">&#9632; Stop</button>';
+        } else if (simState.running && simState.paused) {
+            controls.innerHTML = '<button class="btn-sim btn-sim-start" onclick="toggleSimPause()">&#9654; Reprendre</button><button class="btn-sim btn-sim-stop" onclick="stopSimulation()">&#9632; Stop</button>';
+        } else {
+            controls.innerHTML = '<button class="btn-sim btn-sim-start" onclick="startSimulation()">&#9654; Demarrer la simulation</button>';
+        }
+    }
+
+    /** Reset UI simulation */
+    function resetSimUI() {
+        document.getElementById('sim-pct').textContent = '0%';
+        document.getElementById('sim-fill').style.width = '0%';
+        document.getElementById('sim-dist').textContent = '-- km';
+        document.getElementById('sim-eta').textContent = '--:--';
+        document.getElementById('sim-speed').textContent = '-- km/h';
+        document.getElementById('sim-status-text').textContent = 'En attente...';
+        // Reset steps
+        document.getElementById('step-restaurant').className = 'sim-step-dot done';
+        document.getElementById('step-enroute').className = 'sim-step-dot current';
+        document.getElementById('step-client').className = 'sim-step-dot';
+        document.getElementById('step-line-1').classList.remove('done');
+        document.getElementById('step-line-2').classList.remove('done');
+        document.getElementById('label-restaurant').className = 'sim-step-label done';
+        document.getElementById('label-enroute').className = 'sim-step-label active';
+        document.getElementById('label-client').className = 'sim-step-label';
+        updateSimControls();
+    }
+
+    // ========== HISTORIQUE ==========
+    async function loadHistory() {
+        try {
+            const result = await apiCall('/delivery/history');
+            const list = document.getElementById('history-list');
+            const statsEl = document.getElementById('history-stats');
+            if (result.success && result.data && result.data.length > 0) {
+                const data = result.data;
+                const delivered = data.filter(d => d.status === 'DELIVERED').length;
+                statsEl.innerHTML = '<div class="stat-card"><div class="stat-card-label">Total livraisons</div><div class="stat-card-value">' + data.length + '</div></div><div class="stat-card"><div class="stat-card-label">Livrees</div><div class="stat-card-value" style="color:#4ade80;">' + delivered + '</div></div>';
+                list.innerHTML = '<table><thead><tr><th>Commande</th><th>Restaurant</th><th>Statut</th><th>Date</th></tr></thead><tbody>' + data.map(d => '<tr><td class="cell-name">' + d.orderNumber + '</td><td>' + d.restaurantName + '</td><td>' + getDeliveryBadge(d.status) + '</td><td style="color:#64748b;">' + formatDate(d.createdAt) + '</td></tr>').join('') + '</tbody></table>';
+            } else {
+                statsEl.innerHTML = '';
+                list.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128220;</div><p>Aucune livraison effectuee</p></div>';
+            }
+        } catch(e) { showToast(e.message, 'danger'); }
+    }
+
+    // ========== CHANGE PASSWORD ==========
+    document.getElementById('change-pass-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try { await changePassword(document.getElementById('old-pass').value, document.getElementById('new-pass').value); showToast('Mot de passe change !'); e.target.reset(); }
+        catch(err) { showToast(err.message, 'danger'); }
+    });
+
+    // ========== INIT ==========
+    loadAvailable();
+</script>
+</body>
+</html>

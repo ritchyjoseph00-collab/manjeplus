@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - ManJeplus</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+            background: #0f172a;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ========== SIDE VISUAL (left) ========== */
+        .login-visual {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .login-visual::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 30% 20%, rgba(232,19,10,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 70% 80%, rgba(255,107,53,0.1) 0%, transparent 50%);
+        }
+        .visual-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 3rem;
+        }
+        .visual-logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #f1f5f9;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.5px;
+        }
+        .visual-logo em {
+            font-style: italic;
+            color: #e8130a;
+        }
+        .visual-tagline {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: #f1f5f9;
+            line-height: 1.15;
+            margin-bottom: 1.5rem;
+        }
+        .visual-tagline span {
+            background: linear-gradient(135deg, #e8130a, #ff6b35);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .visual-desc {
+            color: #64748b;
+            font-size: 1.05rem;
+            line-height: 1.7;
+            max-width: 380px;
+            margin: 0 auto 2.5rem;
+        }
+
+        /* Floating food images */
+        .float-imgs {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        .float-img {
+            width: 110px;
+            height: 110px;
+            border-radius: 20px;
+            object-fit: cover;
+            border: 2px solid rgba(255,255,255,0.06);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+        }
+        .float-img:nth-child(1) { animation: bob1 5s ease-in-out infinite; transform: rotate(-4deg); }
+        .float-img:nth-child(2) { animation: bob2 6s ease-in-out infinite; transform: rotate(2deg); margin-top: -20px; }
+        .float-img:nth-child(3) { animation: bob3 4.5s ease-in-out infinite; transform: rotate(-2deg); }
+
+        @keyframes bob1 { 0%,100%{transform:rotate(-4deg) translateY(0)} 50%{transform:rotate(-4deg) translateY(-10px)} }
+        @keyframes bob2 { 0%,100%{transform:rotate(2deg) translateY(-20px)} 50%{transform:rotate(2deg) translateY(-30px)} }
+        @keyframes bob3 { 0%,100%{transform:rotate(-2deg) translateY(0)} 50%{transform:rotate(-2deg) translateY(-12px)} }
+
+        /* ========== LOGIN FORM (right) ========== */
+        .login-side {
+            width: 520px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+        }
+        .login-side::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(15,23,42,0.6);
+            backdrop-filter: blur(40px);
+            border-left: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .login-card {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 400px;
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-header {
+            margin-bottom: 2.5rem;
+        }
+        .login-header .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 2rem;
+            transition: color 0.2s;
+        }
+        .login-header .back-link:hover { color: #e2e8f0; }
+        .login-header h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #f1f5f9;
+            margin-bottom: 0.5rem;
+        }
+        .login-header p {
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        .form-label {
+            display: block;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.02em;
+        }
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(30,41,59,0.6);
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            color: #f1f5f9;
+            font-size: 0.95rem;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.2s;
+            outline: none;
+        }
+        .form-input::placeholder { color: #475569; }
+        .form-input:focus {
+            border-color: #e8130a;
+            box-shadow: 0 0 0 3px rgba(232,19,10,0.12);
+            background: rgba(30,41,59,0.8);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #e8130a, #dc2626);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.25s;
+            margin-top: 0.75rem;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(232,19,10,0.3);
+        }
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.75rem 0;
+            color: #334155;
+            font-size: 0.8rem;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255,255,255,0.06);
+        }
+
+        .login-footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-top: 1.75rem;
+        }
+        .login-footer a {
+            color: #e8130a;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+        .login-footer a:hover {
+            color: #ff6b35;
+        }
+
+        /* Alert */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 1.25rem;
+            display: none;
+        }
+        .alert-danger {
+            background: rgba(220,38,38,0.12);
+            border: 1px solid rgba(220,38,38,0.2);
+            color: #fca5a5;
+        }
+        .alert-success {
+            background: rgba(34,197,94,0.12);
+            border: 1px solid rgba(34,197,94,0.2);
+            color: #86efac;
+        }
+        .alert.show { display: block; animation: fadeIn 0.3s ease-out; }
+
+        /* Mobile */
+        @media (max-width: 960px) {
+            body { flex-direction: column; }
+            .login-visual {
+                min-height: 280px;
+                padding: 2rem 1.5rem;
+            }
+            .visual-tagline { font-size: 1.8rem; }
+            .visual-desc { font-size: 0.9rem; margin-bottom: 1.5rem; }
+            .float-imgs { gap: 0.75rem; }
+            .float-img { width: 80px; height: 80px; border-radius: 14px; }
+            .login-side {
+                width: 100%;
+                min-height: auto;
+                padding: 2rem 1.5rem 3rem;
+            }
+            .login-side::before { border-left: none; border-top: 1px solid rgba(255,255,255,0.05); }
+        }
+        @media (max-width: 480px) {
+            .visual-tagline { font-size: 1.5rem; }
+            .visual-logo { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========== LEFT SIDE - VISUAL ========== -->
+<div class="login-visual">
+    <div class="visual-content">
+        <div class="visual-logo">Man<em>Je</em>plus</div>
+        <h2 class="visual-tagline">
+            La saveur d'Haiti,<br><span>a portee de main</span>
+        </h2>
+        <p class="visual-desc">
+            Commandez aupres des meilleurs restaurants haitiens
+            et payez facilement avec MonCash.
+        </p>
+        <div class="float-imgs">
+            <img class="float-img" src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=200&h=200&fit=crop" alt="">
+            <img class="float-img" src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=200&h=200&fit=crop" alt="">
+            <img class="float-img" src="https://images.unsplash.com/photo-1512058564366-18510be2db19?w=200&h=200&fit=crop" alt="">
+        </div>
+    </div>
+</div>
+
+<!-- ========== RIGHT SIDE - LOGIN FORM ========== -->
+<div class="login-side">
+    <div class="login-card">
+        <div class="login-header">
+            <a href="/" class="back-link">&#8592; Retour a l'accueil</a>
+            <h1>Bon retour parmi nous</h1>
+            <p>Connectez-vous pour commander vos plats preferes</p>
+        </div>
+
+        <div class="alert alert-danger" id="error-alert"></div>
+
+        <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label class="form-label">Adresse email</label>
+                <input type="email" class="form-input" id="email"
+                       placeholder="votre@email.com" required autocomplete="email">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Mot de passe</label>
+                <input type="password" class="form-input" id="password"
+                       placeholder="Entrez votre mot de passe" required autocomplete="current-password">
+            </div>
+
+            <button type="submit" class="btn-submit" id="submit-btn">
+                Se connecter
+            </button>
+        </form>
+
+        <div class="divider">ou</div>
+
+        <div class="login-footer">
+            Pas encore de compte ?
+            <a href="/register.html">Creer un compte gratuit</a>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    // Rediriger si deja connecte
+    if (isLoggedIn()) {
+        redirectToDashboard(getRole());
+    }
+
+    async function handleLogin(e) {
+        e.preventDefault();
+
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const btn = document.getElementById('submit-btn');
+        const errorAlert = document.getElementById('error-alert');
+
+        // Cacher l'erreur precedente
+        errorAlert.classList.remove('show');
+
+        // Desactiver le bouton
+        btn.disabled = true;
+        btn.textContent = 'Connexion en cours...';
+
+        try {
+            const result = await login(email, password);
+            if (!result.success) {
+                showError(result.message || 'Email ou mot de passe incorrect');
+                btn.disabled = false;
+                btn.textContent = 'Se connecter';
+            }
+            // Si success, la fonction login() redirige automatiquement
+        } catch (error) {
+            showError(error.message || 'Erreur de connexion au serveur');
+            btn.disabled = false;
+            btn.textContent = 'Se connecter';
+        }
+    }
+
+    function showError(message) {
+        const alert = document.getElementById('error-alert');
+        alert.textContent = message;
+        alert.classList.add('show');
+        // Shake animation
+        alert.style.animation = 'none';
+        setTimeout(() => alert.style.animation = 'fadeIn 0.3s ease-out', 10);
+    }
+</script>
+
+</body>
+</html>

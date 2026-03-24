@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration - ManJeplus</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #0c1021; color: #e2e8f0; min-height: 100vh; display: flex; }
+        .sidebar { width: 260px; background: #111827; border-right: 1px solid rgba(255,255,255,0.05); min-height: 100vh; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; transition: transform 0.3s; }
+        .sidebar-brand { padding: 1.5rem 1.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; }
+        .sidebar-logo { font-size: 1.4rem; font-weight: 800; color: #f1f5f9; text-decoration: none; letter-spacing: -0.5px; }
+        .sidebar-logo em { font-style: italic; color: #e8130a; }
+        .sidebar-badge { font-size: 0.65rem; font-weight: 700; color: #e8130a; background: rgba(232,19,10,0.12); padding: 3px 8px; border-radius: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+        .sidebar-section { padding: 1.25rem 1rem 0.5rem; font-size: 0.7rem; font-weight: 700; color: #475569; letter-spacing: 0.08em; text-transform: uppercase; }
+        .sidebar-nav { flex: 1; padding: 0.25rem 0.75rem; }
+        .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; border-radius: 10px; color: #94a3b8; text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: all 0.15s; cursor: pointer; margin-bottom: 2px; }
+        .nav-item:hover { background: rgba(255,255,255,0.04); color: #e2e8f0; }
+        .nav-item.active { background: rgba(232,19,10,0.1); color: #f1f5f9; }
+        .nav-item.active .nav-icon { color: #e8130a; }
+        .nav-icon { width: 20px; text-align: center; font-size: 1.05rem; }
+        .sidebar-footer { padding: 1.25rem 1.75rem; border-top: 1px solid rgba(255,255,255,0.05); }
+        .user-info { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+        .user-avatar { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #e8130a, #ff6b35); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: white; flex-shrink: 0; }
+        .user-name { font-size: 0.85rem; font-weight: 600; color: #e2e8f0; }
+        .user-role { font-size: 0.72rem; color: #64748b; }
+        .btn-logout { width: 100%; padding: 9px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; color: #94a3b8; font-size: 0.8rem; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; }
+        .btn-logout:hover { background: rgba(220,38,38,0.1); border-color: rgba(220,38,38,0.2); color: #fca5a5; }
+        .main { flex: 1; margin-left: 260px; min-height: 100vh; }
+        .topbar { padding: 1.25rem 2rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; background: rgba(17,24,39,0.5); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 40; }
+        .topbar h1 { font-size: 1.25rem; font-weight: 700; color: #f1f5f9; }
+        .topbar-right { display: flex; align-items: center; gap: 1rem; }
+        .stat-pill { display: flex; align-items: center; gap: 0.4rem; padding: 6px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; font-size: 0.8rem; color: #94a3b8; }
+        .stat-pill strong { color: #e2e8f0; }
+        .content { padding: 2rem; }
+        .alert-toast { position: fixed; top: 1.25rem; right: 1.25rem; z-index: 999; padding: 14px 20px; border-radius: 12px; font-size: 0.88rem; font-weight: 500; display: none; animation: slideIn 0.3s ease-out; max-width: 400px; }
+        .alert-toast.success { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.25); color: #86efac; }
+        .alert-toast.danger { background: rgba(220,38,38,0.15); border: 1px solid rgba(220,38,38,0.25); color: #fca5a5; }
+        .alert-toast.show { display: block; }
+        @keyframes slideIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+        .hidden { display: none !important; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: #111827; border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 1.5rem; transition: all 0.2s; }
+        .stat-card:hover { border-color: rgba(255,255,255,0.1); transform: translateY(-2px); }
+        .stat-card-label { font-size: 0.78rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.75rem; }
+        .stat-card-value { font-size: 2rem; font-weight: 800; color: #f1f5f9; line-height: 1; }
+        .table-card { background: #111827; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; overflow: hidden; }
+        .table-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; }
+        .table-title { font-size: 1rem; font-weight: 700; color: #f1f5f9; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { padding: 0.85rem 1.5rem; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.02); }
+        tbody td { padding: 1rem 1.5rem; font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.03); color: #cbd5e1; }
+        tbody tr { transition: background 0.15s; }
+        tbody tr:hover { background: rgba(255,255,255,0.02); }
+        tbody tr:last-child td { border-bottom: none; }
+        .cell-name { font-weight: 600; color: #f1f5f9; }
+        .cell-sub { font-size: 0.78rem; color: #64748b; margin-top: 2px; }
+        .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; }
+        .badge-open { background: rgba(34,197,94,0.12); color: #4ade80; }
+        .badge-open::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+        .badge-closed { background: rgba(239,68,68,0.12); color: #f87171; }
+        .badge-closed::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #ef4444; }
+        .btn-action { padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.15s; border: none; }
+        .btn-toggle { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #94a3b8; }
+        .btn-toggle:hover { background: rgba(255,255,255,0.08); color: #e2e8f0; }
+        .btn-primary { background: linear-gradient(135deg, #e8130a, #dc2626); color: white; border: none; }
+        .btn-primary:hover { box-shadow: 0 4px 16px rgba(232,19,10,0.3); transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+        .empty-state { text-align: center; padding: 3rem 2rem; color: #64748b; }
+        .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.5; }
+        .spinner-wrap { display: flex; justify-content: center; padding: 3rem; }
+        .spinner { width: 32px; height: 32px; border: 3px solid rgba(255,255,255,0.08); border-top-color: #e8130a; border-radius: 50%; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .form-card { background: #111827; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; max-width: 640px; }
+        .form-card-header { padding: 1.5rem 1.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .form-card-header h3 { font-size: 1.1rem; font-weight: 700; color: #f1f5f9; margin-bottom: 0.25rem; }
+        .form-card-header p { font-size: 0.85rem; color: #64748b; }
+        .form-card-body { padding: 1.75rem; }
+        .form-section-title { font-size: 0.72rem; font-weight: 700; color: #e8130a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; color: #94a3b8; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.4rem; }
+        .form-input { width: 100%; padding: 11px 14px; background: rgba(30,41,59,0.5); border: 1.5px solid rgba(255,255,255,0.08); border-radius: 10px; color: #f1f5f9; font-size: 0.9rem; font-family: 'DM Sans', sans-serif; transition: all 0.2s; outline: none; }
+        .form-input::placeholder { color: #475569; }
+        .form-input:focus { border-color: #e8130a; box-shadow: 0 0 0 3px rgba(232,19,10,0.1); }
+        select.form-input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .form-card-footer { padding: 1.25rem 1.75rem; border-top: 1px solid rgba(255,255,255,0.05); }
+        .btn-full { width: 100%; padding: 13px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; font-family: 'DM Sans', sans-serif; cursor: pointer; }
+        .mobile-toggle { display: none; position: fixed; top: 1rem; left: 1rem; z-index: 60; width: 40px; height: 40px; border-radius: 10px; background: #111827; border: 1px solid rgba(255,255,255,0.08); color: #e2e8f0; font-size: 1.2rem; cursor: pointer; align-items: center; justify-content: center; }
+
+        /* ============================================================
+           NOUVEAU CSS: Zone d'upload d'image (drag & click)
+           ============================================================ */
+        .image-upload-zone {
+            border: 2px dashed #334155;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        .image-upload-zone:hover {
+            border-color: #e8130a;
+            background: rgba(232, 19, 10, 0.05);
+        }
+        .image-upload-zone.has-image {
+            border-style: solid;
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+        .image-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            gap: 8px;
+            min-height: 160px;
+        }
+        .image-preview p {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin: 0;
+        }
+        .image-preview span {
+            color: #475569;
+            font-size: 0.78rem;
+        }
+        .image-preview img {
+            width: 100%;
+            max-height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        /* ============================================================ */
+
+        @media (max-width: 768px) { .mobile-toggle { display: flex; } .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main { margin-left: 0; } .topbar { padding-left: 3.5rem; } .stats-grid { grid-template-columns: 1fr 1fr; } .form-row { grid-template-columns: 1fr; } .stat-pill { display: none; } }
+    </style>
+</head>
+<body>
+<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+<aside class="sidebar">
+    <div class="sidebar-brand"><a href="/" class="sidebar-logo">Man<em>Je</em>plus</a><span class="sidebar-badge">Admin</span></div>
+    <div class="sidebar-section">Gestion</div>
+    <nav class="sidebar-nav">
+        <a class="nav-item active" onclick="showSection('restaurants', this)"><span class="nav-icon">&#127974;</span> Restaurants</a>
+        <a class="nav-item" onclick="showSection('drivers', this)"><span class="nav-icon">&#128666;</span> Livreurs</a>
+    </nav>
+    <div class="sidebar-section">Actions</div>
+    <nav class="sidebar-nav">
+        <a class="nav-item" onclick="showSection('add-restaurant', this)"><span class="nav-icon">&#10010;</span> Ajouter Restaurant</a>
+        <a class="nav-item" onclick="showSection('add-driver', this)"><span class="nav-icon">&#10010;</span> Ajouter Livreur</a>
+    </nav>
+    <div style="flex:1;"></div>
+    <div class="sidebar-footer">
+        <div class="user-info"><div class="user-avatar">A</div><div><div class="user-name" id="admin-name">Admin</div><div class="user-role">Administrateur</div></div></div>
+        <button class="btn-logout" onclick="logout()">Deconnexion</button>
+    </div>
+</aside>
+<div class="main">
+    <div class="topbar"><h1 id="page-title">Restaurants</h1><div class="topbar-right"><div class="stat-pill">&#127974; Restaurants: <strong id="stat-restaurants">-</strong></div><div class="stat-pill">&#128666; Livreurs: <strong id="stat-drivers">-</strong></div></div></div>
+    <div class="alert-toast" id="alert-toast"></div>
+    <div class="content">
+        <div id="section-restaurants"><div class="stats-grid" id="restaurant-stats"></div><div class="table-card"><div class="table-header"><span class="table-title">Tous les restaurants</span></div><div id="restaurants-list"><div class="spinner-wrap"><div class="spinner"></div></div></div></div></div>
+        <div id="section-drivers" class="hidden"><div class="stats-grid" id="driver-stats"></div><div class="table-card"><div class="table-header"><span class="table-title">Tous les livreurs</span></div><div id="drivers-list"><div class="spinner-wrap"><div class="spinner"></div></div></div></div></div>
+
+        <!-- ============================================================
+             FORMULAIRE AJOUTER RESTAURANT (MODIFIE)
+             Changement: remplacement du champ texte "Image URL"
+             par une zone d'upload d'image cliquable
+             ============================================================ -->
+        <div id="section-add-restaurant" class="hidden"><div class="form-card"><div class="form-card-header"><h3>Nouveau restaurant</h3><p>Creez un restaurant et son compte proprietaire</p></div><form id="add-restaurant-form"><div class="form-card-body">
+            <div class="form-section-title">Proprietaire</div>
+            <div class="form-row"><div class="form-group"><label class="form-label">Nom complet</label><input type="text" class="form-input" id="r-owner-name" placeholder="Jean Pierre" required></div><div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="r-owner-email" placeholder="email@example.com" required></div></div>
+            <div class="form-row"><div class="form-group"><label class="form-label">Telephone</label><input type="tel" class="form-input" id="r-owner-phone" placeholder="+509 XXXX XXXX" required></div><div class="form-group"><label class="form-label">Mot de passe</label><input type="text" class="form-input" id="r-owner-pass" placeholder="Mot de passe temporaire" required></div></div>
+
+            <div class="form-section-title" style="margin-top:1.5rem;">Restaurant</div>
+            <div class="form-row"><div class="form-group"><label class="form-label">Nom du restaurant</label><input type="text" class="form-input" id="r-name" placeholder="Chez Marie" required></div><div class="form-group"><label class="form-label">Type de cuisine</label><select class="form-input" id="r-cuisine"><option>Haitienne</option><option>Pizza</option><option>Fast Food</option><option>Mixte</option></select></div></div>
+            <div class="form-group"><label class="form-label">Adresse</label><input type="text" class="form-input" id="r-address" placeholder="Petion-Ville, Rue Faubert #12" required></div>
+            <div class="form-row"><div class="form-group"><label class="form-label">Latitude</label><input type="number" step="any" class="form-input" id="r-lat" value="18.5425" required></div><div class="form-group"><label class="form-label">Longitude</label><input type="number" step="any" class="form-input" id="r-lng" value="-72.3386" required></div></div>
+            <div class="form-row"><div class="form-group"><label class="form-label">Frais de livraison (HTG)</label><input type="number" class="form-input" id="r-fee" value="150"></div><div class="form-group"><label class="form-label">Telephone restaurant</label><input type="tel" class="form-input" id="r-phone" placeholder="+509 XXXX XXXX"></div></div>
+
+            <!-- NOUVEAU: Zone d'upload d'image au lieu d'un champ URL texte -->
+            <div class="form-group">
+                <label class="form-label">Image du restaurant</label>
+                <div class="image-upload-zone" id="restaurantImageZone" onclick="document.getElementById('restaurantImageFile').click()">
+                    <!-- Input fichier cache, declenche par le clic sur la zone -->
+                    <input type="file" id="restaurantImageFile" accept="image/*" style="display:none" onchange="previewImage(this, 'restaurantImagePreview', 'restaurantImageZone')">
+                    <div id="restaurantImagePreview" class="image-preview">
+                        <!-- Icone SVG par defaut -->
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.5">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <path d="M21 15l-5-5L5 21"/>
+                        </svg>
+                        <p>Cliquez pour ajouter une image</p>
+                        <span>JPG, PNG — Max 5 Mo</span>
+                    </div>
+                </div>
+            </div>
+            <!-- FIN NOUVEAU -->
+
+        </div><div class="form-card-footer"><button type="submit" class="btn-full btn-primary">Creer le restaurant</button></div></form></div></div>
+
+        <div id="section-add-driver" class="hidden"><div class="form-card" style="max-width:480px;"><div class="form-card-header"><h3>Nouveau livreur</h3><p>Creez un compte livreur pour la livraison</p></div><form id="add-driver-form"><div class="form-card-body"><div class="form-group"><label class="form-label">Nom complet</label><input type="text" class="form-input" id="d-name" placeholder="Marc Antoine" required></div><div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="d-email" placeholder="email@example.com" required></div><div class="form-row"><div class="form-group"><label class="form-label">Telephone</label><input type="tel" class="form-input" id="d-phone" placeholder="+509 XXXX XXXX" required></div><div class="form-group"><label class="form-label">Mot de passe</label><input type="text" class="form-input" id="d-pass" placeholder="Mot de passe temporaire" required></div></div></div><div class="form-card-footer"><button type="submit" class="btn-full btn-primary">Creer le livreur</button></div></form></div></div>
+    </div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+if (getRole() !== 'ADMIN') { window.location.href = '/login.html'; }
+var userName = localStorage.getItem('userName');
+if (userName) { document.getElementById('admin-name').textContent = userName; document.querySelector('.user-avatar').textContent = userName.charAt(0).toUpperCase(); }
+
+function showSection(section, el) {
+    document.querySelectorAll('[id^="section-"]').forEach(function(s) { s.classList.add('hidden'); });
+    document.getElementById('section-' + section).classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(function(a) { a.classList.remove('active'); });
+    if (el) el.classList.add('active');
+    var titles = { 'restaurants':'Restaurants','drivers':'Livreurs','add-restaurant':'Nouveau Restaurant','add-driver':'Nouveau Livreur' };
+    document.getElementById('page-title').textContent = titles[section] || '';
+    if (section === 'restaurants') loadRestaurantsList();
+    if (section === 'drivers') loadDriversList();
+    document.querySelector('.sidebar').classList.remove('open');
+}
+
+function showToast(message, type) {
+    if (!type) type = 'success';
+    var toast = document.getElementById('alert-toast');
+    toast.className = 'alert-toast ' + type + ' show';
+    toast.textContent = message;
+    setTimeout(function() { toast.classList.remove('show'); }, 3500);
+}
+
+/* ============================================================
+   NOUVEAU: Previsualisation d'image apres selection du fichier
+   - Affiche un apercu dans la zone d'upload
+   - Ajoute la classe 'has-image' pour changer le style du bord
+   ============================================================ */
+function previewImage(input, previewId, zoneId) {
+    var preview = document.getElementById(previewId);
+    var zone = document.getElementById(zoneId);
+    if (input.files && input.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = '<img src="' + e.target.result + '" alt="Apercu">';
+            zone.classList.add('has-image');
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+/* ============================================================
+   NOUVEAU: Upload d'une image vers le serveur
+   - Envoie le fichier via FormData a /api/upload/{endpoint}
+   - Retourne le chemin URL de l'image sauvegardee
+   - Necessite le token JWT dans le header Authorization
+   ============================================================ */
+async function uploadImage(fileInput, endpoint) {
+    // Si aucun fichier selectionne, retourner une chaine vide
+    if (!fileInput.files || !fileInput.files[0]) {
+        return '';
+    }
+
+    var formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    var token = localStorage.getItem('token');
+    var response = await fetch('/api/upload/' + endpoint, {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + token
+        },
+        body: formData
+        // PAS de Content-Type ici, le navigateur le met automatiquement avec le boundary
+    });
+
+    if (!response.ok) {
+        var errorData = await response.json();
+        throw new Error(errorData.error || 'Erreur upload image');
+    }
+
+    var data = await response.json();
+    return data.imageUrl; // Ex: "/uploads/restaurants/abc123.jpg"
+}
+
+async function loadRestaurantsList() {
+    try {
+        var result = await apiCall('/admin/restaurants');
+        var list = document.getElementById('restaurants-list');
+        var statsEl = document.getElementById('restaurant-stats');
+        if (result.success && result.data && result.data.length > 0) {
+            var data = result.data;
+            var openCount = data.filter(function(r) { return r.open; }).length;
+            var closedCount = data.length - openCount;
+            document.getElementById('stat-restaurants').textContent = data.length;
+            statsEl.innerHTML = '<div class="stat-card"><div class="stat-card-label">Total Restaurants</div><div class="stat-card-value">' + data.length + '</div></div><div class="stat-card"><div class="stat-card-label">Ouverts</div><div class="stat-card-value" style="color:#4ade80;">' + openCount + '</div></div><div class="stat-card"><div class="stat-card-label">Fermes</div><div class="stat-card-value" style="color:#f87171;">' + closedCount + '</div></div>';
+            var rows = '';
+            for (var i = 0; i < data.length; i++) {
+                var r = data[i];
+                var statusBadge = r.open ? '<span class="badge badge-open">Ouvert</span>' : '<span class="badge badge-closed">Ferme</span>';
+                var btnLabel = r.open ? 'Fermer' : 'Ouvrir';
+                rows += '<tr><td><div class="cell-name">' + r.name + '</div><div class="cell-sub">' + (r.phone || '') + '</div></td><td>' + r.cuisineType + '</td><td style="max-width:250px;">' + (r.address || '-') + '</td><td>' + statusBadge + '</td><td><button class="btn-action btn-toggle" onclick="toggleRestaurantOpen(' + r.id + ')">' + btnLabel + '</button></td></tr>';
+            }
+            list.innerHTML = '<table><thead><tr><th>Restaurant</th><th>Cuisine</th><th>Adresse</th><th>Statut</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table>';
+        } else {
+            statsEl.innerHTML = '';
+            list.innerHTML = '<div class="empty-state"><div class="empty-icon">&#127974;</div><p>Aucun restaurant pour le moment</p></div>';
+        }
+    } catch(e) { showToast(e.message, 'danger'); }
+}
+
+async function loadDriversList() {
+    try {
+        var result = await apiCall('/admin/delivery-persons');
+        var list = document.getElementById('drivers-list');
+        var statsEl = document.getElementById('driver-stats');
+        if (result.success && result.data && result.data.length > 0) {
+            var data = result.data;
+            var activeCount = data.filter(function(d) { return d.active; }).length;
+            document.getElementById('stat-drivers').textContent = data.length;
+            statsEl.innerHTML = '<div class="stat-card"><div class="stat-card-label">Total Livreurs</div><div class="stat-card-value">' + data.length + '</div></div><div class="stat-card"><div class="stat-card-label">Actifs</div><div class="stat-card-value" style="color:#4ade80;">' + activeCount + '</div></div><div class="stat-card"><div class="stat-card-label">Inactifs</div><div class="stat-card-value" style="color:#f87171;">' + (data.length - activeCount) + '</div></div>';
+            var rows = '';
+            for (var i = 0; i < data.length; i++) {
+                var d = data[i];
+                var statusBadge = d.active ? '<span class="badge badge-open">Actif</span>' : '<span class="badge badge-closed">Inactif</span>';
+                var btnLabel = d.active ? 'Desactiver' : 'Activer';
+                rows += '<tr><td><div class="cell-name">' + d.name + '</div></td><td>' + d.email + '</td><td>' + d.phone + '</td><td>' + statusBadge + '</td><td><button class="btn-action btn-toggle" onclick="toggleUser(' + d.id + ')">' + btnLabel + '</button></td></tr>';
+            }
+            list.innerHTML = '<table><thead><tr><th>Livreur</th><th>Email</th><th>Telephone</th><th>Statut</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table>';
+        } else {
+            statsEl.innerHTML = '';
+            list.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128666;</div><p>Aucun livreur pour le moment</p></div>';
+        }
+    } catch(e) { showToast(e.message, 'danger'); }
+}
+
+async function toggleRestaurantOpen(restaurantId) {
+    try {
+        await apiCall('/admin/restaurants/' + restaurantId + '/toggle-open', 'PUT');
+        showToast('Statut du restaurant mis a jour');
+        loadRestaurantsList();
+    } catch(e) { showToast(e.message, 'danger'); }
+}
+
+async function toggleUser(id) {
+    try {
+        await apiCall('/admin/users/' + id + '/toggle', 'PUT');
+        showToast('Statut mis a jour');
+        loadDriversList();
+    } catch(e) { showToast(e.message, 'danger'); }
+}
+
+/* ============================================================
+   FORMULAIRE CREATION RESTAURANT (MODIFIE)
+   Changement: on upload d'abord l'image, puis on cree le restaurant
+   avec l'URL retournee par le serveur
+   ============================================================ */
+document.getElementById('add-restaurant-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.textContent = 'Creation en cours...';
+    try {
+        // NOUVEAU: Upload de l'image d'abord (si un fichier a ete selectionne)
+        var imageUrl = '';
+        var fileInput = document.getElementById('restaurantImageFile');
+        if (fileInput.files && fileInput.files[0]) {
+            btn.textContent = 'Televersement de l\'image...';
+            imageUrl = await uploadImage(fileInput, 'restaurant-image');
+        }
+
+        // Envoi des donnees du restaurant avec l'URL de l'image uploadee
+        await apiCall('/admin/restaurants', 'POST', {
+            ownerName: document.getElementById('r-owner-name').value,
+            ownerEmail: document.getElementById('r-owner-email').value,
+            ownerPhone: document.getElementById('r-owner-phone').value,
+            ownerPassword: document.getElementById('r-owner-pass').value,
+            restaurantName: document.getElementById('r-name').value,
+            cuisineType: document.getElementById('r-cuisine').value,
+            address: document.getElementById('r-address').value,
+            latitude: parseFloat(document.getElementById('r-lat').value),
+            longitude: parseFloat(document.getElementById('r-lng').value),
+            deliveryFee: parseFloat(document.getElementById('r-fee').value),
+            phone: document.getElementById('r-phone').value,
+            imageUrl: imageUrl  // NOUVEAU: chemin de l'image uploadee
+        });
+        showToast('Restaurant cree avec succes !');
+        e.target.reset();
+        document.getElementById('r-lat').value = '18.5425';
+        document.getElementById('r-lng').value = '-72.3386';
+        document.getElementById('r-fee').value = '150';
+
+        // NOUVEAU: Reinitialiser la zone d'upload apres succes
+        document.getElementById('restaurantImagePreview').innerHTML = '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><p>Cliquez pour ajouter une image</p><span>JPG, PNG — Max 5 Mo</span>';
+        document.getElementById('restaurantImageZone').classList.remove('has-image');
+
+    } catch(err) { showToast(err.message, 'danger'); }
+    btn.disabled = false; btn.textContent = 'Creer le restaurant';
+});
+
+document.getElementById('add-driver-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.textContent = 'Creation en cours...';
+    try {
+        await apiCall('/admin/delivery-persons', 'POST', {
+            name: document.getElementById('d-name').value,
+            email: document.getElementById('d-email').value,
+            phone: document.getElementById('d-phone').value,
+            password: document.getElementById('d-pass').value
+        });
+        showToast('Livreur cree avec succes !');
+        e.target.reset();
+    } catch(err) { showToast(err.message, 'danger'); }
+    btn.disabled = false; btn.textContent = 'Creer le livreur';
+});
+
+loadRestaurantsList();
+loadDriversList();
+</script>
+</body>
+</html>
